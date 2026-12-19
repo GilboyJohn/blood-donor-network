@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Daloy · Blood donor network",
+  "short_name": "Daloy",
+  "description": "Coordinate blood drives, see requests by facility and follow a donation through an anonymous impact update.",
+  "display": "standalone",
+  "theme_color": "#a91d3e",
+  "background_color": "#fbf8f7",
+  "start_url": "/",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

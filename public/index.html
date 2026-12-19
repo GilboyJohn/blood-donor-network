@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-mode="demo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#a91d3e" />
+    <meta
+      name="description"
+      content="Coordinate blood drives, see requests by facility and follow a donation through an anonymous impact update."
+    />
+    <title>Daloy · Blood donor network</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/workspace.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body
+    data-name="Daloy"
+    data-icons="map-pin,calendar-days,contact,heart-pulse,hospital"
+  >
+    <a href="#main" class="skip">Skip to content</a>
+    <header>
+      <div class="bar">
+        <a class="brand" href="#0"
+          ><img src="/icon-192.png" width="43" height="43" alt="" />Daloy</a
+        >
+        <nav aria-label="Main"></nav>
+        <button id="account" class="secondary">Demo</button>
+      </div>
+    </header>
+    <div id="offline" role="status"></div>
+    <div id="problem" role="alert"></div>
+    <main id="main" tabindex="-1">
+      <p>Loading Daloy…</p>
+      <noscript>Enable JavaScript to open this app.</noscript>
+    </main>
+    <footer>
+      <span>Maskariño Foundation Incorporated</span
+      ><span id="disclaimer">Fictional demo · Use sample data only</span>
+    </footer>
+    <dialog aria-labelledby="dialog-title"></dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>
