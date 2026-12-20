@@ -68,10 +68,58 @@
 .donor a {
   justify-self: start;
 }
+.donor .plain {
+  color: inherit;
+  text-decoration: underline;
+}
+.donor .plain:hover {
+  color: var(--text);
+}
+.donor :focus-visible {
+  outline-color: white;
+}
+.stack h2 + p {
+  margin-block-start: 0.4rem;
+}
+.preferences {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.preferences legend {
+  padding: 0;
+  font-weight: 720;
+}
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-block-size: 48px;
+  padding-block: 0.5rem;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 550;
+}
+.consent input {
+  margin: 0;
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+form[data-form='profile'] :is(input, select):user-invalid,
+form[data-form='demand'] :is(input, select):user-invalid {
+  border-color: var(--accent);
+  background: var(--soft);
+}
 .alert {
   padding: 1rem;
   background: var(--soft);
-  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+}
+.alert svg {
+  color: var(--accent);
+  margin-inline-end: 0.3rem;
 }
 .between label {
   display: flex;
@@ -89,7 +137,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .pulse {
-    animation: bloom 0.5s cubic-bezier(0.15, 0.85, 0.3, 1.25);
+    animation: bloom 0.35s cubic-bezier(0.2, 0.78, 0.3, 1);
   }
   @keyframes bloom {
     from {

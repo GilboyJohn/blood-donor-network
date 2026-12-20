@@ -1,5 +1,12 @@
 # Daloy releases
 
+## 0.2.0 · Staging
+
+- Added registration, sign-in, single-use recovery codes, approval of access requests and session revocation.
+- Added a Pages Functions API backed by D1 and a matching local SQLite runtime. Shared evaluation is now the default.
+- Donors own their ID, preferences, registrations and history. A coordinator manages one facility. Use only fictional aliases, check-in references and blood drive data. No recipient identity is collected.
+- Start with a fresh database and archive previous key-based trials. See the operator guide.
+
 ## 0.1.0
 
 Coordinate blood drives, see requests by facility and follow a donation through an anonymous impact update.

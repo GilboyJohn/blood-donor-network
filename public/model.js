@@ -1,18 +1,23 @@
-import {
-  str,
-  num,
-  check,
-  pick,
-  day,
-  item,
-  allowed,
-  requireScope,
-  id,
-} from './rules.js'
+import { str, num, check, pick, day, item, id } from './rules.js'
 
 export const groups = ['O+', 'O−', 'A+', 'A−', 'B+', 'B−', 'AB+', 'AB−']
-const iso = (n) =>
-  new Date(Date.now() + 86400000 * n).toISOString().slice(0, 10)
+// Drive schedules and review reminders use Davao calendar days on every device.
+const calendar = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Manila',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+export const facilityDay = () => calendar.format(Date.now())
+export function shiftDay(value, days) {
+  if (globalThis.Temporal?.PlainDate)
+    return Temporal.PlainDate.from(value).add({ days }).toString()
+  // UTC here is only a day index for ISO dates, never a local timestamp.
+  const date = new Date(value)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+const iso = (days) => shiftDay(facilityDay(), days)
 export const seed = (shared = false) => ({
   facilities: [
     ['harbor', 'Harbor Community Hospital', 'Hospital', 312, 191],
@@ -91,60 +96,186 @@ export const seed = (shared = false) => ({
   alerts: [],
 })
 const collected = (v) => ['Collected', 'Used'].includes(v.status)
-export function project(s, u) {
-  const me = s.donors.find((x) => x.owner === u.id),
-    can = (x) => allowed(u, x.facility)
-  const ranks = s.donors
-    .filter((d) => d.rank)
-    .map((d) => ({
-      alias: d.alias,
-      count: s.visits.filter((v) => v.donor === d.id && collected(v)).length,
-    }))
-    .sort((a, b) => b.count - a.count)
+
+function access(s, u) {
+  // Shared accounts are resolved by the server. Never derive ownership or
+  // scope from form fields. The standalone demo supplies a sample admin.
+  const signedIn =
+    Boolean(u.id) && ['donor', 'coordinator', 'admin'].includes(u.role)
+  const scopes = s.facilities.filter(
+    (f) =>
+      signedIn &&
+      u.staff === true &&
+      ((u.role === 'admin' && u.scope === '*') ||
+        (u.role === 'coordinator' && u.scope === f.id)),
+  )
+  const can = (facility) => scopes.some((f) => f.id === facility)
+  const me = signedIn ? s.donors.find((d) => d.owner === u.id) : undefined
+  return { signedIn, me, scopes, can }
+}
+
+// Apply the same guard to older free-text labels when reading stored data.
+const hasIdentifier = (text) =>
+  /@|\bD-[\da-f-]{4,}\b|\b[\da-f]{8}-[\da-f-]{27}\b|(?:\d[ .()-]*){7}/i.test(
+    text,
+  )
+const facilityInfo = ({ id, name, kind, x, y }) => ({ id, name, kind, x, y })
+const driveInfo = ({ id, name, facility, date, open }) => ({
+  id,
+  name: hasIdentifier(name) ? 'Blood drive' : name,
+  facility,
+  date,
+  open,
+})
+const demandInfo = ({ facility, group, units, urgency, updated }) => ({
+  facility,
+  group,
+  units,
+  urgency,
+  updated,
+})
+
+// A check-in reference identifies just one visit, never the account or donor.
+function visitInfo({ id, drive, facility, date, status }) {
   return {
-    revision: s.revision,
-    staff: u.staff,
-    facilities: s.facilities,
-    scopes: s.facilities.filter((f) => allowed(u, f.id)),
-    needs: s.needs,
-    drives: s.drives,
-    me,
-    ranks,
-    mine: s.visits.filter((v) => v.donor === me?.id),
-    queue: s.visits.filter(can),
-    alerts: me?.alerts
-      ? s.alerts.filter((a) => a.group === me.group).slice(0, 8)
-      : [],
+    drive,
+    facility,
+    date,
+    status,
+    reference: id.slice(0, 8).toUpperCase(),
   }
 }
+
+function rankings(s) {
+  const counts = new Map()
+  for (const v of s.visits)
+    if (collected(v)) counts.set(v.donor, (counts.get(v.donor) || 0) + 1)
+  return s.donors
+    .filter((d) => d.rank === true && !hasIdentifier(d.alias))
+    .map((d) => ({ alias: d.alias, count: counts.get(d.id) || 0 }))
+    .sort((a, b) => b.count - a.count)
+}
+
+function notices(s, me) {
+  if (!me?.alerts) return []
+  return s.alerts
+    .filter((a) => a.group === me.group && a.sequence > (me.alertsAfter || 0))
+    .map((a) => ({
+      id: a.id,
+      message:
+        item(s.facilities, a.facility).name +
+        ' requested ' +
+        a.units +
+        (a.units === 1 ? ' unit' : ' units') +
+        ' of ' +
+        a.group +
+        ' on ' +
+        a.date +
+        '. Contact the facility before visiting.',
+    }))
+}
+
+export function project(s, u) {
+  const { signedIn, me, scopes, can } = access(s, u)
+  return {
+    revision: s.revision,
+    staff: scopes.length > 0,
+    facilities: s.facilities.map(facilityInfo),
+    scopes: scopes.map(facilityInfo),
+    needs: s.needs
+      .filter((n) => n.units > 0 || can(n.facility))
+      .map(demandInfo),
+    drives: s.drives.map(driveInfo),
+    me: me && {
+      id: me.id,
+      alias: me.alias,
+      group: me.group,
+      alerts: me.alerts,
+      rank: me.rank,
+    },
+    ranks: signedIn ? rankings(s) : [],
+    mine: me
+      ? s.visits
+          .filter((v) => v.donor === me.id)
+          .map((v) => ({ ...visitInfo(v), review: v.review }))
+      : [],
+    queue: scopes.length
+      ? s.visits
+          .filter((v) => can(v.facility))
+          .map((v) => ({ ...visitInfo(v), id: v.id }))
+      : [],
+    alerts: notices(s, me),
+  }
+}
+
+function donorId(s) {
+  let code
+  do {
+    code = 'D-' + id().replaceAll('-', '').slice(0, 16).toUpperCase()
+  } while (s.donors.some((d) => d.id === code))
+  return code
+}
+
+function publicText(value, max) {
+  const text = str(value, max)
+  check(
+    !hasIdentifier(text),
+    'Use a fictional name without contact details or IDs.',
+  )
+  return text
+}
+
 export function apply(s, t, d, u) {
-  const me = s.donors.find((x) => x.owner === u.id)
+  const { signedIn, me, can } = access(s, u)
+  check(signedIn, 'Sign in to continue.')
   if (t === 'profile') {
     const next = {
-      alias: str(d.alias, 36),
+      alias: publicText(d.alias, 36),
       group: pick(d.group, groups),
       rank: d.rank === 'yes',
       alerts: d.alerts === 'yes',
     }
+    // A new opt-in (including a type change) only receives future notices.
+    if (!me?.alerts || !next.alerts || me.group !== next.group)
+      next.alertsAfter = s.alertSequence || 0
     if (me) Object.assign(me, next)
     else
       s.donors.push({
         ...next,
-        id: 'D-' + id().slice(0, 12).toUpperCase(),
+        id: donorId(s),
         owner: u.id,
       })
+    return
+  }
+  if (t === 'cancel') {
+    const index = s.visits.findIndex(
+      (v) =>
+        me &&
+        v.drive === d.id &&
+        v.donor === me.id &&
+        v.status === 'Registered',
+    )
+    check(
+      index >= 0,
+      'Only your own registration can be canceled before check-in.',
+    )
+    s.visits.splice(index, 1)
     return
   }
   if (t === 'join') {
     check(me, 'Create a donor ID before registering.')
     const drive = item(s.drives, d.id)
-    check(drive.open, 'Registration is closed.')
+    check(drive.open && drive.date >= facilityDay(), 'Registration is closed.')
     check(
       !s.visits.some((v) => v.drive === drive.id && v.donor === me.id),
       'Already registered.',
     )
+    let visitId
+    do {
+      visitId = id()
+    } while (s.visits.some((v) => v.id.slice(0, 8) === visitId.slice(0, 8)))
     s.visits.unshift({
-      id: id(),
+      id: visitId,
       donor: me.id,
       drive: drive.id,
       facility: drive.facility,
@@ -153,9 +284,13 @@ export function apply(s, t, d, u) {
     })
     return
   }
+  const scoped = (list) =>
+    item(
+      list.filter((x) => can(x.facility)),
+      d.id,
+    )
   if (['checkin', 'collect', 'impact'].includes(t)) {
-    const v = item(s.visits, d.id)
-    requireScope(u, v.facility)
+    const v = scoped(s.visits)
     if (t === 'checkin') {
       check(v.status === 'Registered')
       v.status = 'Checked in'
@@ -173,29 +308,34 @@ export function apply(s, t, d, u) {
     return
   }
   if (t === 'toggle') {
-    const event = item(s.drives, d.id)
-    requireScope(u, event.facility)
+    const event = scoped(s.drives)
+    check(event.date >= facilityDay(), 'This drive has ended.')
     event.open = !event.open
     return
   }
+  check(can(d.facility), 'Choose an assigned facility.')
   const facility = item(s.facilities, d.facility)
-  requireScope(u, facility.id)
   if (t === 'drive') {
+    const date = day(d.date)
+    check(date >= facilityDay(), 'Choose today or a future drive date.')
     s.drives.unshift({
       id: id(),
-      name: str(d.name),
+      name: publicText(d.name, 80),
       facility: facility.id,
-      date: day(d.date),
+      date,
       open: true,
     })
     return
   }
   check(t === 'demand' || t === 'broadcast')
   const group = pick(d.group, groups)
-  const need = s.needs.find(
-    (x) => x.facility === facility.id && x.group === group,
-  )
+  const matches = (x) => x.facility === facility.id && x.group === group
+  const need = s.needs.find(matches)
   if (t === 'demand') {
+    check(
+      ['number', 'string'].includes(typeof d.units),
+      'Enter a whole number of units.',
+    )
     const fields = {
       facility: facility.id,
       group,
@@ -203,6 +343,8 @@ export function apply(s, t, d, u) {
       urgency: pick(d.urgency, ['Routine', 'Priority', 'Urgent']),
       updated: iso(0),
     }
+    if (need?.units !== fields.units || need?.urgency !== fields.urgency)
+      s.alerts = s.alerts.filter((a) => !matches(a))
     if (need) Object.assign(need, fields)
     else s.needs.unshift(fields)
   } else {
@@ -210,18 +352,15 @@ export function apply(s, t, d, u) {
       need?.units > 0 && need.urgency === 'Urgent',
       'Only open urgent requests can be broadcast.',
     )
+    s.alertSequence = (s.alertSequence || 0) + 1
+    s.alerts = s.alerts.filter((a) => !matches(a))
     s.alerts.unshift({
       id: id(),
+      sequence: s.alertSequence,
+      facility: facility.id,
       group,
-      message:
-        facility.name +
-        ' requested ' +
-        need.units +
-        ' units of ' +
-        group +
-        ' on ' +
-        iso(0) +
-        '. Contact the facility before visiting.',
+      units: need.units,
+      date: facilityDay(),
     })
   }
 }
