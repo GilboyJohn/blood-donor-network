@@ -2,6 +2,9 @@
 
 ## 0.2.0 · Staging
 
+- Choose a demand marker or filter the request list by blood type and urgency. The partner desk includes facility and visit filters for check-in and impact confirmation.
+- Added a responsive access directory with a history of administrative decisions, PWA shortcuts, installation guidance and an offline retry screen.
+
 - Added registration, sign-in, single-use recovery codes, approval of access requests and session revocation.
 - Added a Pages Functions API backed by D1 and a matching local SQLite runtime. Shared evaluation is now the default.
 - Donors own their ID, preferences, registrations and history. A coordinator manages one facility. Use only fictional aliases, check-in references and blood drive data. No recipient identity is collected.

@@ -15,7 +15,7 @@ import {
   draw,
 } from './app.js'
 import { facilityDay, groups, shiftDay } from './model.js'
-import { coast } from './art.js'
+import { coast, current } from './art.js'
 
 export const labels = () => [
   'Demand map',
@@ -34,8 +34,10 @@ const form = (...args) =>
 const units = (n) => n + (n === 1 ? ' unit' : ' units')
 const signInOptions = () =>
   `<div class="row">${btn('Sign in', 'login')}${btn('Create account', 'register', '', 'secondary')}</div>`
-const prompt = (title, copy) =>
-  `<section class="stack"><h1>${e(title)}</h1><p>${e(copy)}</p>${signInOptions()}</section>`
+const prompt = (title, copy) => `<section class="access-stage">
+  <div class="stack"><h1>${e(title)}</h1><p>${e(copy)}</p>${guest() ? signInOptions() : `<div>${btn('Manage access', 'account')}</div>`}</div>
+  <div class="donor pass-sample" aria-hidden="true">${current()}${icon(['', '', 'contact', 'heart-pulse', 'hospital'][ui.page], 68)}<span>Daloy</span></div>
+</section>`
 
 function alerts() {
   return ui.data.alerts
@@ -43,46 +45,73 @@ function alerts() {
     .join('')
 }
 
+const priorities = ['Urgent', 'Priority', 'Routine']
+const byPriority = (a, b) =>
+  priorities.indexOf(a.urgency) - priorities.indexOf(b.urgency)
+const total = (rows) => rows.reduce((sum, n) => sum + n.units, 0)
+const matches = () =>
+  ui.data.needs
+    .filter(
+      (n) =>
+        n.units > 0 &&
+        (!ui.filter.group || n.group === ui.filter.group) &&
+        (!ui.filter.priority || n.urgency === ui.filter.priority),
+    )
+    .sort(byPriority)
+const detailId = (n) => e(n.facility) + '|' + e(n.group)
+const groupBadge = (n) => `<span class="blood-type">${e(n.group)}</span>`
+const requestSummary = (n) =>
+  `<div class="request-summary" data-level="${e(n.urgency)}">${groupBadge(n)}<div><strong>${units(n.units)} requested</strong><p>${e(n.urgency)} request</p><small>Updated ${date(n.updated)}</small></div></div>`
+const mapPin = (f, active) => {
+  const rows = active.filter((n) => n.facility === f.id)
+  if (!rows.length) return ''
+  const first = rows[0],
+    amount = total(rows)
+  const label = rows.length === 1 ? first.group : rows.length + ' types'
+  return `<button type="button" name="site-${e(f.id)}" class="site-pin" data-site="${e(f.id)}" data-level="${e(first.urgency)}" data-do="site-details" data-id="${e(f.id)}" aria-label="${e(f.name)}, ${e(label)}, ${units(amount)} requested">
+ <span class="pin-head">${icon(f.kind === 'Hospital' ? 'hospital' : 'droplet', 21)}</span>
+ <span class="pin-text"><strong>${e(label)}</strong>${units(amount)}</span></button>`
+}
 function demandMap() {
-  const { needs, me } = ui.data
-  const active = needs.filter(
-    (x) => x.units > 0 && (!ui.filter.group || x.group === ui.filter.group),
-  )
-  const filter = select(
-    'Blood type',
-    'groupFilter',
-    [['', 'All types'], ...groups],
-    ui.filter.group,
-  )
-  const pins = active.map((n) => ({ ...facility(n.facility), units: n.units }))
+  const { me, facilities } = ui.data
+  const active = matches()
+  const filtered = ui.filter.group || ui.filter.priority
   const requests = active
     .map(
-      (n) =>
-        `<button type="button" class="need" data-do="detail" data-id="${e(n.facility)}|${e(n.group)}">
-      <span class="type">${e(n.group)}</span>
-      <span><strong>${e(facility(n.facility).name)}</strong><small>${units(n.units)} · ${e(n.urgency)}</small></span>
-      ${icon('chevron-right')}
-    </button>`,
+      (
+        n,
+      ) => `<button type="button" class="need" data-site="${e(n.facility)}" data-level="${e(n.urgency)}" data-do="detail" data-id="${detailId(n)}">
+   ${groupBadge(n)}
+   <span class="need-text"><strong>${e(facility(n.facility).name)}</strong><span>${units(n.units)} needed</span><span class="priority">${e(n.urgency)}</span></span>${icon('chevron-right', 18)}
+   </button>`,
     )
     .join('')
-  return `<div class="stack">
-    <div class="between"><h1>Blood demand</h1><search>${filter}</search></div>
+  return `<div class="stack demand-view">
+    <div class="between demand-title">
+     <div><h1>Blood demand</h1><p class="location">${icon('map-pin', 17)}Davao City <span>Illustrative map and requests</span></p></div>
+     <search class="request-filters" aria-label="Filter requests">
+       ${select('Blood type', 'groupFilter', [['', 'All types'], ...groups], ui.filter.group)}
+       ${select('Urgency', 'priorityFilter', [['', 'All levels'], ...priorities], ui.filter.priority)}
+     </search>
+    </div>
     ${alerts()}
-    <div class="split coast">
-      <div class="stack">
-        <div class="chart">${coast(pins)}</div>
-        <div class="between"><small>Illustrative map of Davao · Sample facilities</small>${tag(ui.shared ? 'Shared evaluation' : 'Device demo')}</div>
+    <div class="map-board">
+      <div class="chart">
+        ${coast()}${facilities.map((f) => mapPin(f, active)).join('')}
+        <span class="north" aria-hidden="true">N<svg viewBox="0 0 24 24" width="23" height="23"><path d="M12 1l9 21-9 -5-9 5z" fill="#3a5055"/><path d="M12 1l9 21-9 -5z" fill="#97b4b7"/></svg></span>
       </div>
-      <section class="stack">
-        <div class="between"><h2>Open requests</h2><strong role="status">${units(active.reduce((n, a) => n + a.units, 0))}</strong></div>
-        <div>${requests || empty(ui.filter.group ? 'No requests for this type. Try All types.' : 'No facilities have open requests.')}</div>
-        <div class="donor">
-          <div class="between">${icon('droplet', 30)}Daloy</div>
-          <h2>${me ? 'My digital donor ID' : 'Get a donor ID'}</h2>
-          ${guest() ? `<div class="row">${btn('Create account', 'register', '', 'secondary')}${btn('Sign in', 'login', '', 'plain')}</div>` : link(me ? 'View my ID' : 'Create my ID', 2, 'secondary', 'contact')}
-        </div>
+      <section class="demand-list">
+       <div class="between"><h2>Open requests</h2><strong role="status">${units(total(active))}</strong></div>
+       <div class="request-rows">${requests || empty(filtered ? 'No requests match these filters.' : 'No facilities have open requests.')}</div>
+       ${filtered ? btn('Clear filters', 'all-requests', '', 'plain', 'rotate-ccw') : ''}
+       <div class="map-next">${link('Browse blood drives', 1, 'primary', 'calendar-days')}</div>
       </section>
     </div>
+    <section class="donor enroll">
+      ${current()}<div><h2>${me ? 'My digital donor ID' : 'Get a donor ID'}</h2>
+      <p>${me ? 'Check your visit references and alert preferences.' : 'Register for drives and keep your donation history in one place.'}</p></div>
+      ${guest() ? `<div class="row">${btn('Create account', 'register', '', 'secondary')}${btn('Sign in', 'login', '', 'plain')}</div>` : link(me ? 'View my ID' : 'Create my ID', 2, 'secondary', 'contact')}
+    </section>
   </div>`
 }
 
@@ -96,26 +125,36 @@ function registration(d, visit, today) {
   return ui.data.me ? btn('Register', 'join', d.id) : link('Create donor ID', 2)
 }
 
+function dateBlock(value) {
+  const d = new Date(value + 'T12:00:00')
+  const month = d.toLocaleDateString('en', { month: 'short' })
+  return `<time class="drive-day" datetime="${e(value)}"><span>${month}</span><strong>${d.getDate()}</strong></time>`
+}
 function drives() {
   const today = facilityDay()
   const visits = new Map(ui.data.mine.map((v) => [v.drive, v]))
-  const list = ui.data.drives
-    .map(
-      (d) =>
-        `<article class="panel between">
-      <div class="stack tight"><h2>${e(d.name)}</h2><p>${date(d.date)} · ${e(facility(d.facility).name)}</p></div>
-      ${registration(d, visits.get(d.id), today)}
-    </article>`,
-    )
-    .join('')
-  return `<div class="stack"><h1>Blood drives</h1>
-    ${
-      guest()
-        ? `<p>Create an account to get a donor ID and register for drives on any device.</p>${signInOptions()}`
-        : '<p>Show the visit reference at check-in. Keep your permanent donor ID private. The collection team makes the donation decision.</p>'
-    }
-    ${list || empty('No drives are scheduled. Check back for new dates.')}
-  </div>`
+  const scheduled = [...ui.data.drives].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  )
+  const list = (dates) =>
+    dates
+      .map(
+        (d) => `<article class="drive-date">
+   ${dateBlock(d.date)}
+   <div class="drive-info"><h2>${e(d.name)}</h2>
+   <p>${e(facility(d.facility).name)}</p><small>${d.date === today ? 'Today, ' : ''}${date(d.date)}</small></div>
+   <div class="drive-action">${registration(d, visits.get(d.id), today)}</div>
+   </article>`,
+      )
+      .join('')
+  const later = scheduled.filter((d) => d.date >= today),
+    past = scheduled.filter((d) => d.date < today).reverse()
+  return `<div class="stack">
+ <div class="between"><div class="stack tight"><h1>Blood drives</h1><p class="location">${icon('calendar-days', 17)}Davao City <span>Philippine time</span></p></div>${guest() ? signInOptions() : link('My donor ID', 2, 'secondary', 'contact')}</div>
+ <p>${guest() ? 'Create an account and a donor ID to register for a drive.' : 'Show your visit reference at check-in. Keep your permanent ID private. The collection team makes the donation decision.'}</p>
+ <section class="calendar-book" aria-label="Scheduled blood drives">${list(later) || empty('No drives are scheduled. Check back for new dates.')}</section>
+ ${past.length ? `<details class="past"><summary>Past drives (${past.length})</summary>${list(past)}</details>` : ''}
+ </div>`
 }
 
 function option(name, label, checked) {
@@ -143,7 +182,7 @@ function donorId() {
     )
     .join('')
   const card = me
-    ? `<div class="donor">
+    ? `<div class="donor private-pass">${current()}
     <div class="between">${icon('droplet', 44)}<strong>${e(me.group)}</strong></div>
     <h2>${e(me.alias)}</h2><strong>${e(me.id)}</strong>
     <small>Private ID · Self-reported blood type</small>
@@ -181,7 +220,7 @@ function donorId() {
       }
       ${alerts()}
     </section>
-    <section class="panel">${form('profile', fields, me ? 'Update preferences' : 'Create donor ID')}</section>
+    <section class="panel stack profile"><h2>${me ? 'Donor preferences' : 'Create your ID'}</h2>${form('profile', fields, me ? 'Update preferences' : 'Create donor ID')}</section>
   </div>`
 }
 
@@ -218,7 +257,7 @@ function impact() {
   const events = timeline
     .map(
       (v) =>
-        `<div class="item"><div>
+        `<div class="item timeline"><div>
       <strong>${v.status === 'Used' ? 'The facility confirmed use of your donation.' : e(v.status)}</strong>
       <p>${date(v.date)} · ${e(facility(v.facility).name)}</p>
       ${v.review ? `<small>Staff review date · ${date(v.review)}</small>` : ''}
@@ -237,7 +276,7 @@ function impact() {
   return `<div class="stack"><h1>My impact</h1>${alerts()}
     <div class="grid">
       <section class="stack">
-        <div class="donor">
+        <div class="donor impact-pass">${current()}
           <h2>${count} recorded donation${count === 1 ? '' : 's'}</h2>
           <p>${reviewText(donations[0]?.review)}</p>
           <small>The collection team determines eligibility at screening. This date is a reminder only.</small>
@@ -245,7 +284,7 @@ function impact() {
         <h2>Donation timeline</h2>
         <div>${events || (ui.data.me ? link('Find a drive', 1) : link('Create donor ID', 2))}</div>
       </section>
-      <section class="panel stack">
+      <section class="panel stack awards">
         <h2>Milestones</h2>${milestones}
         <h2>Voluntary rankings</h2>${ranking || empty('No donors have opted in.')}
         <div>${link('Manage preferences', 2, 'plain')}</div>
@@ -268,9 +307,9 @@ function deskVisit(v) {
     Collected: () => btn('Confirm use', 'impact', v.id),
     Used: () => tag('Impact sent'),
   }[v.status]
-  return `<div class="item">
+  return `<div class="item desk-visit">
     <div>
-      <strong>${e(v.reference)} · ${e(v.status)}</strong>
+      <strong>${e(v.reference)}</strong> ${tag(v.status)}
       <p>${e(drive(v.drive)?.name || 'Previous drive')} · ${date(v.date)}</p>
       <small>${e(facility(v.facility).name)}</small>
     </div>
@@ -280,9 +319,9 @@ function deskVisit(v) {
 
 function deskRequest(n) {
   const key = n.facility + '|' + n.group
-  return `<div class="item">
-    <div><strong>${e(facility(n.facility).name)}</strong>
-      <p>${e(n.group)} · ${n.units ? units(n.units) + ' · ' + e(n.urgency) : 'Closed'}</p>
+  return `<div class="item desk-request" data-level="${n.units ? e(n.urgency) : 'Closed'}">
+    ${groupBadge(n)}<div><strong>${e(facility(n.facility).name)}</strong>
+      <p>${n.units ? units(n.units) + ' · ' + e(n.urgency) : 'Closed'}</p>
     </div>
     <div class="row">${btn('Edit', 'update', key, 'plain')}
       ${n.units && n.urgency === 'Urgent' ? btn('Broadcast', 'broadcast', key, 'secondary', 'bell') : ''}
@@ -294,45 +333,66 @@ function partners() {
   if (guest())
     return prompt(
       'Partner desk',
-      'Sign in with a coordinator account. To request access for a facility, create an account and open your account menu.',
+      'Sign in as a coordinator to manage drives, check in donors and update demand. New coordinators can request access from their account.',
     )
   const { scopes, queue, needs, drives } = ui.data
   if (!scopes.length)
-    return `<section class="stack">
-      <h1>Partner desk</h1>
-      <p>Facility coordinators manage blood drives, check-ins and requests. Open your account to request access for your facility or check its status.</p>
-      <div>${btn('Manage access', 'account')}</div>
-    </section>`
-  const assigned = (x) => scopes.some((y) => y.id === x.facility)
+    return prompt(
+      'Partner desk',
+      'Request access for your facility to manage drives, check in donors and update demand.',
+    )
+  const site = scopes.find((f) => f.id === ui.filter.deskSite)
+  const assigned = (x) =>
+    scopes.some((y) => y.id === x.facility) && (!site || x.facility === site.id)
   const today = facilityDay()
+  const rows = queue.filter(assigned)
+  const stages = ['Registered', 'Checked in', 'Collected', 'Used']
+  const visible = rows
+    .filter(
+      (v) =>
+        (!ui.filter.visitStage || v.status === ui.filter.visitStage) &&
+        (!ui.filter.reference || v.reference.includes(ui.filter.reference)),
+    )
+    .sort(
+      (a, b) =>
+        stages.indexOf(a.status) - stages.indexOf(b.status) ||
+        b.date.localeCompare(a.date),
+    )
   const registry = drives
     .filter(assigned)
+    .sort(
+      (a, b) =>
+        (a.date < today) - (b.date < today) || a.date.localeCompare(b.date),
+    )
     .map((d) => deskDrive(d, today))
     .join('')
-  const requests = needs.filter(assigned).map(deskRequest).join('')
-  const visits = queue.map(deskVisit).join('')
-  return `<div class="stack">
-    <div class="between">
-      <div class="stack tight">
-        <h1>Partner desk</h1>
-        <p>${scopes.length === 1 ? e(scopes[0].name) : 'All facilities'}</p>
-      </div>
-      <div class="row">${btn('New drive', 'new', '', 'secondary', 'plus')}${btn('Update demand', 'update', '', 'primary', 'activity')}</div>
+  const requests = needs
+    .filter(assigned)
+    .sort((a, b) => Number(!a.units) - Number(!b.units) || byPriority(a, b))
+    .map(deskRequest)
+    .join('')
+  const filtered = ui.filter.reference || ui.filter.visitStage
+  return `<div class="stack desk">
+   <div class="between">
+    <h1>Partner desk</h1>
+    <div class="row">${btn('New drive', 'new', '', 'secondary', 'plus')}${btn('Update demand', 'update', '', 'primary', 'activity')}</div>
+   </div>
+   ${scopes.length === 1 ? `<p class="location">${icon('hospital')}${e(scopes[0].name)}</p>` : `<div class="scope-select">${select('Facility', 'deskSite', [['', 'All facilities'], ...scopes.map((f) => [f.id, f.name])], site?.id)}</div>`}
+   <section class="workqueue">
+    <div class="between"><h2>Check-in queue</h2><strong role="status">${visible.length} of ${rows.length} visits</strong></div>
+    <p>Match the reference on the donor’s registration before checking them in.</p>
+    <div class="visit-filters">
+     ${select('Visit status', 'visitStage', [['', 'All statuses'], ...stages], ui.filter.visitStage)}
+     ${form('visit-search', input('Check-in reference', 'reference', 'search', ui.filter.reference || '', 'maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"'), 'Find visit')}
+     ${filtered ? btn('Clear', 'all-visits', '', 'plain') : ''}
     </div>
-    <div class="grid">
-      <section class="panel stack">
-        <div><h2>Drive registry</h2>${registry || empty('Choose New drive to schedule a collection.')}</div>
-        <div><h2>Check-in queue</h2>
-          ${visits ? '<p>Match the visit reference before checking someone in.</p>' + visits : empty('Registrations for your drives will appear here.')}
-        </div>
-      </section>
-      <section class="panel">
-        <h2>Facility requests</h2>
-        <p>Broadcasts reach matching donors who have opted in. They appear only in this app.</p>
-        ${requests || empty('Choose Update demand to add a request.')}
-      </section>
-    </div>
-  </div>`
+    ${visible.map(deskVisit).join('') || empty(filtered ? 'No matching visits. Clear the filters to see all visits.' : 'New registrations will appear here.')}
+   </section>
+   <div class="grid desk-columns">
+    <section><h2>Drive registry</h2>${registry || empty('Choose New drive to schedule a collection.')}</section>
+    <section><h2>Facility requests</h2><p>In-app broadcasts reach only matching donors who opted in.</p>${requests || empty('Choose Update demand to add a request.')}</section>
+   </div>
+ </div>`
 }
 
 export function render() {
@@ -340,8 +400,18 @@ export function render() {
 }
 
 export function change(el) {
-  if (el.name === 'groupFilter') {
-    ui.filter.group = el.value
+  const key = {
+    groupFilter: 'group',
+    priorityFilter: 'priority',
+    visitStage: 'visitStage',
+    deskSite: 'deskSite',
+  }[el.name]
+  if (typeof key === 'string') {
+    ui.filter[key] = el.value
+    if (el.name === 'deskSite') {
+      ui.filter.reference = ''
+      ui.filter.visitStage = ''
+    }
     draw(true)
   }
 }
@@ -351,18 +421,40 @@ const facilities = () =>
     'Facility',
     'facility',
     ui.data.scopes.map((f) => [f.id, f.name]),
-    '',
+    ui.filter.deskSite || '',
     'required',
   )
 
 export async function click(t, id = '') {
   const [f, g] = id.split('|')
   const request = ui.data.needs.find((n) => n.group === g && n.facility === f)
-  if (t === 'detail') {
+  if (t === 'all-requests' || t === 'all-visits') {
+    if (t === 'all-requests') {
+      ui.filter.group = ''
+      ui.filter.priority = ''
+    } else {
+      ui.filter.reference = ''
+      ui.filter.visitStage = ''
+    }
+    draw(true)
+    return
+  }
+  if (t === 'detail' || t === 'site-details') {
+    const rows = matches().filter(
+      (n) => n.facility === f && (t === 'site-details' || n.group === g),
+    )
+    if (!rows.length) return
+    const upcoming = ui.data.drives
+      .filter((d) => d.open && d.facility === f && d.date >= facilityDay())
+      .sort((a, b) => a.date.localeCompare(b.date))[0]
     return modal(
-      facility(f).name,
-      `<p>${units(request.units)} of ${e(g)} requested · ${e(request.urgency)}</p>
-       <p>Updated ${date(request.updated)}. This is a fictional request.</p>${link('Browse drives', 1)}`,
+      e(facility(f).name),
+      rows.map(requestSummary).join('') +
+        '<p>These requests are fictional. Locations are illustrative.</p>' +
+        (upcoming
+          ? `<p>Next drive at this facility<br><strong>${e(upcoming.name)}</strong> on ${date(upcoming.date)}</p>`
+          : '<p>No upcoming drive is open at this facility.</p>') +
+        link('Browse drives', 1, 'primary', 'calendar-days'),
     )
   }
   if (t === 'cancel')
@@ -487,6 +579,11 @@ export async function click(t, id = '') {
 }
 
 export async function submit(t, d, id) {
+  if (t === 'visit-search') {
+    ui.filter.reference = d.reference.trim().toUpperCase()
+    draw(true)
+    return
+  }
   if (t === 'broadcast' || (t === 'demand' && id))
     [d.facility, d.group] = id.split('|')
   const notice = {

@@ -26,6 +26,14 @@ Choose **Sign in → Create account** and save your recovery code. Use fictional
 
 Create a donor ID, register for a drive and show the check-in reference to a coordinator assigned to that facility. Use separate browser profiles for each role. Record a fictional donation and a staff review date, then confirm an anonymous impact update. Check the donor’s **Impact** page.
 
+## Install and navigate
+
+Choose a demand marker or filter the request list by blood type and urgency. The partner desk includes facility and visit filters for check-in and impact confirmation.
+
+Choose **Install** in the header for installation or browser instructions. A phone uses bottom navigation with the same destinations as desktop. The PWA can open its offline screen without a connection. Shared records require connectivity.
+
+Administrators can use **Account → Manage access** to find requests, review assigned roles, manage suspensions and inspect the activity log.
+
 ## Shared evaluation
 
 The default server uses SQLite. Cloudflare Pages uses a separate D1 database with the same API. Sign in on a second device to continue. The installable PWA caches the application shell. Account data and shared updates require connectivity. Set `DEMO=1` on a separate local origin for a browser-only walkthrough with sample administrator access.
