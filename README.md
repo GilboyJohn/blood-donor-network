@@ -1,9 +1,30 @@
-<p align="center"><img src="public/icon-192.png" width="68" height="68" alt=""></p>
+<p align="center"><img src="public/icon-192.png" width="84" height="84" alt=""></p>
 <h1 align="center">Daloy</h1>
-<p align="center"><strong>Coordinate blood drives, see requests by facility and follow a donation through an anonymous impact update.</strong></p>
-<p align="center"><a href="https://blood.tedxlanang.com">Open the demo</a> · <a href="#quickstart">Quickstart</a> · <a href="https://github.com/GilboyJohn/blood-donor-network/releases/latest">Latest release</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
-<p align="center"><img src="https://github.com/GilboyJohn/blood-donor-network/actions/workflows/verify.yml/badge.svg" alt="Verification status"> <img src="https://img.shields.io/badge/Node.js-24%2B-265c48" alt="Node 24 or newer"> <img src="https://img.shields.io/badge/license-MIT-205781" alt="MIT license"></p>
-<p align="center"><img src="docs/preview.png" width="960" alt="Daloy showing demand map with fictional records"></p>
+<p align="center"><strong>Explore blood requests, register for a drive and follow a donation to an anonymous update.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/GilboyJohn/blood-donor-network/actions/workflows/verify.yml"><img src="https://github.com/GilboyJohn/blood-donor-network/actions/workflows/verify.yml/badge.svg" alt="Verification status"></a>
+  <a href="#quickstart"><img src="https://img.shields.io/badge/Node.js-24%2B-265c48?style=flat-square" alt="Node.js 24 or newer"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-991538?style=flat-square" alt="MIT license"></a>
+  <a href="https://github.com/GilboyJohn/blood-donor-network/stargazers"><img src="https://img.shields.io/github/stars/GilboyJohn/blood-donor-network?style=flat-square&amp;logo=github" alt="GitHub stars"></a>
+</p>
+
+<p align="center">
+  <a href="https://blood.tedxlanang.com"><strong>Open the demo</strong></a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#try-the-workflow">Try the workflow</a> ·
+  <a href="https://github.com/GilboyJohn/blood-donor-network/releases/latest">Latest release</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+<p align="center">
+  <a href="docs/preview.png"><img src="docs/preview.png" width="1000" alt="Daloy demand map with three sample facilities requesting 8, 4 and 3 units and a matching list by blood type."></a><br>
+  <sub>Three fictional facilities request 15 units in the demo. Filter by blood type to narrow the map and list.</sub>
+</p>
+
+## What Daloy does
+
+Donors can register for sample drives and see their donation history. Partner staff can update demand, check in a registered donor and confirm that a donation was used.
 
 A **Maskariño Foundation Incorporated** project. This early release is for evaluation with fictional records only.
 
@@ -22,9 +43,21 @@ Open [the local app](http://127.0.0.1:4182). You can also extract the release ZI
 
 ## Try the workflow
 
-Open **Drives** and register at the waterfront. In **Partners**, check in the sample donor and record a collection with a later staff review date. Confirm use and open **Impact**. Try an urgent broadcast with an opted-in donor and compare with alerts turned off.
+### Follow a waterfront drive registration
 
-The public demo is isolated to this browser. **Demo → Reset demo data** clears the example records and preferences. Use your browser’s install menu to add the PWA to your home screen. Once cached, the demo shell works offline.
+Choose **Drives** and register for **Waterfront blood drive**. Open **Partners** and find **D-1038** with the status **Registered**.
+
+<p align="center">
+  <a href="docs/partner-check-in.png"><img src="docs/partner-check-in.png" width="800" alt="Partner desk showing the registered waterfront donor, a Check in button and separate facility requests."></a><br>
+  <sub>The check-in queue pairs each donor code with its drive. The queue also shows earlier donation stages.</sub>
+</p>
+
+1. Choose **Check in**, then **Record donation**. Set a review date later than the collection date and choose **Confirm collection**.
+2. Use **Confirm use** on the waterfront entry, then confirm in the dialog. Open **Impact**. With fresh demo data, the timeline now shows two recorded donations and an anonymous update.
+3. Try an urgent broadcast separately. Compare the in-app results for a matching donor with alerts on and off.
+
+The screenshots show the local demo with fictional records. The [hosted demo](https://blood.tedxlanang.com) may run a newer build.
+**Demo → Reset demo data** clears sample records and preferences in this browser. Use your browser’s install menu to add the app to your home screen. The demo shell works offline after caching.
 
 ## Shared evaluation
 
@@ -32,9 +65,17 @@ The optional server provides a central SQLite workspace, server-side permissions
 
 This is an operations sandbox. It has no live hospital, blood bank or Red Cross feed, medical screening, external messaging or real emergency dispatch. Demand uses illustrative facility positions. Shared views refresh every five seconds while open and idle. A review date is a reminder only. No patient name or recipient identifier is requested.
 
+## Documentation
+
+- [Operator guide](docs/OPERATIONS.md) · [Workflow research](replica/recon.md) · [Feature matrix](replica/features.csv)
+- [Release notes](CHANGELOG.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md)
+- [Sample facility import](examples/import-demand.js) · [Fictional request](examples/demand.json)
+
 ## Contributing
 
-Read the [workflow research](replica/recon.md), [feature matrix](replica/features.csv), [contributing guide](CONTRIBUTING.md) and [security policy](SECURITY.md). A [sample facility import](examples/import-demand.js) uses a fictional request. See [release notes](CHANGELOG.md) for changes.
+Check whether the **Demand map** and the request list agree after filtering by blood type. If you spot a problem, [search existing reports](https://github.com/GilboyJohn/blood-donor-network/issues) before [opening an issue](https://github.com/GilboyJohn/blood-donor-network/issues/new/choose). Use fictional data only.
+
+The [contributing guide](CONTRIBUTING.md) covers local checks, screenshots and review. Ask general questions in [Discussions](https://github.com/GilboyJohn/blood-donor-network/discussions). Report security concerns [privately](SECURITY.md).
 
 ## License
 
