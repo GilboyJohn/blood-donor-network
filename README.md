@@ -26,7 +26,7 @@
 
 Donors can register for sample drives and see their donation history. Partner staff can update demand, check in a registered donor and confirm that a donation was used.
 
-A **Maskariño Foundation Incorporated** project. This early release is for evaluation with fictional records only.
+Daloy is a **Maskariño Foundation Incorporated** project maintained by [Gilbert John Maskarino](https://github.com/GilboyJohn). This early release is for evaluation with fictional records only.
 
 ## Quickstart
 
