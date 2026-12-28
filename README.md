@@ -43,6 +43,17 @@ Open [the local app](http://127.0.0.1:4182). You can also extract the release ZI
 
 ## Try the workflow
 
+### Compare upcoming drives
+
+Choose **Drives** to compare dates and facilities before you register for a sample event.
+
+<p align="center">
+  <a href="docs/navigation-feedback.png"><img src="docs/navigation-feedback.png" width="310" alt="Daloy highlights Drives above two sample events at Harbor Community Hospital and Ridge Blood Center."></a><br>
+  <sub>Compare the Waterfront blood drive and North park mobile clinic in one view.</sub>
+</p>
+
+Switch sections with a tap or use **Tab** and **Enter**. The selected icon lifts slightly while its label stays in place. With reduced motion enabled, the icon stays still. The underline marks the current section and the focus ring follows the keyboard.
+
 ### Follow a waterfront drive registration
 
 Choose **Drives** and register for **Waterfront blood drive**. Open **Partners** and find **D-1038** with the status **Registered**.
