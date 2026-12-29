@@ -76,6 +76,10 @@ The optional server provides a central SQLite workspace, server-side permissions
 
 This is an operations sandbox. It has no live hospital, blood bank or Red Cross feed, medical screening, external messaging or real emergency dispatch. Demand uses illustrative facility positions. Shared views refresh every five seconds while open and idle. A review date is a reminder only. No patient name or recipient identifier is requested.
 
+### Replay a facility update locally
+
+In the source checkout, run `node --test test/facility.test.js`. The fictional hospital requests eight units, reports three fulfilled and has five remaining. Replaying the same update leaves the workspace revision at one. The tests also simulate a lost connection, expiry and cancellation. See the [versioned facility contract](docs/facility.md) before trying the shared sandbox.
+
 ## Documentation
 
 - [Operator guide](docs/OPERATIONS.md) · [Workflow research](replica/recon.md) · [Feature matrix](replica/features.csv)
