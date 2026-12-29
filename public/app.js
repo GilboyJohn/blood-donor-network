@@ -280,6 +280,8 @@ async function refresh() {
     if (
       !ui.data ||
       next.revision !== ui.data.revision ||
+      next.needs.length !== ui.data.needs.length ||
+      next.alerts.length !== ui.data.alerts.length ||
       next.staff !== ui.data.staff
     ) {
       const prev = ui.data
@@ -288,7 +290,7 @@ async function refresh() {
       if (
         prev &&
         next.alerts?.[0]?.id &&
-        next.alerts[0].id !== prev.alerts?.[0]?.id
+        !prev.alerts?.some((alert) => alert.id === next.alerts[0].id)
       )
         notify(next.alerts[0].message)
     }

@@ -1,4 +1,4 @@
-const cacheName = 'blood-donor-network-v3'
+const cacheName = 'blood-donor-network-v4'
 const shell = [
   '/',
   '/tokens.css',

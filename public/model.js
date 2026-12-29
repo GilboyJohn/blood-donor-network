@@ -91,7 +91,8 @@ export const seed = (shared = false) => ({
   alerts: [],
 })
 const collected = (v) => ['Collected', 'Used'].includes(v.status)
-export function project(s, u) {
+const live = (row, now) => !row.expiresAt || Date.parse(row.expiresAt) > now
+export function project(s, u, now = Date.now()) {
   const me = s.donors.find((x) => x.owner === u.id),
     can = (x) => allowed(u, x.facility)
   const ranks = s.donors
@@ -106,14 +107,14 @@ export function project(s, u) {
     staff: u.staff,
     facilities: s.facilities,
     scopes: s.facilities.filter((f) => allowed(u, f.id)),
-    needs: s.needs,
+    needs: s.needs.filter((n) => live(n, now)),
     drives: s.drives,
     me,
     ranks,
     mine: s.visits.filter((v) => v.donor === me?.id),
     queue: s.visits.filter(can),
     alerts: me?.alerts
-      ? s.alerts.filter((a) => a.group === me.group).slice(0, 8)
+      ? s.alerts.filter((a) => a.group === me.group && live(a, now)).slice(0, 8)
       : [],
   }
 }
@@ -203,15 +204,18 @@ export function apply(s, t, d, u) {
       urgency: pick(d.urgency, ['Routine', 'Priority', 'Urgent']),
       updated: iso(0),
     }
-    if (need) Object.assign(need, fields)
+    s.alerts = s.alerts.filter((a) => a.facility !== facility.id || a.group !== group)
+    if (need) s.needs[s.needs.indexOf(need)] = fields
     else s.needs.unshift(fields)
   } else {
     check(
-      need?.units > 0 && need.urgency === 'Urgent',
+      need?.units > 0 && need.urgency === 'Urgent' && live(need, Date.now()),
       'Only open urgent requests can be broadcast.',
     )
     s.alerts.unshift({
       id: id(),
+      facility: facility.id,
+      expiresAt: need.expiresAt,
       group,
       message:
         facility.name +

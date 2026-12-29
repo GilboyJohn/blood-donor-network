@@ -5,6 +5,7 @@ import { readFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { extname } from 'node:path'
 import { seed, project, apply } from './public/model.js'
+import { syncDemand } from './facility.js'
 import { Invalid, check } from './public/rules.js'
 const folder = new URL('./public/', import.meta.url)
 const headers = readFileSync(new URL('_headers', folder), 'utf8')
@@ -198,10 +199,14 @@ export function createApp({
               error: 'A newer version is available. Refresh and try again.',
             })
           }
-          apply(state, data.type, data.values, user)
-          db.prepare(
-            'UPDATE workspace SET body=?,revision=revision+1 WHERE id=1',
-          ).run(JSON.stringify(state))
+          const changed = data.type === 'facility-demand'
+            ? syncDemand(state, data.values, user)
+            : apply(state, data.type, data.values, user)
+          if (changed !== false) {
+            db.prepare(
+              'UPDATE workspace SET body=?,revision=revision+1 WHERE id=1',
+            ).run(JSON.stringify(state))
+          }
           db.exec('COMMIT')
         } catch (err) {
           db.exec('ROLLBACK')

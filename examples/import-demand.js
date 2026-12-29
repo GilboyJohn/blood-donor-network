@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { validateSnapshot } from '../facility.js'
 export async function importDemand(origin, key, request) {
+  const versioned = Object.hasOwn(request, 'version')
+  if (versioned) validateSnapshot(request)
   const url = new URL(origin)
   if (
     url.origin !== origin ||
@@ -27,7 +30,9 @@ export async function importDemand(origin, key, request) {
     const { facility, group, urgency, units } = request
     await post(
       'action',
-      { revision, type: 'demand', values: { facility, group, urgency, units } },
+      versioned
+        ? { revision, type: 'facility-demand', values: request }
+        : { revision, type: 'demand', values: { facility, group, urgency, units } },
       cookie,
     )
   } finally {
